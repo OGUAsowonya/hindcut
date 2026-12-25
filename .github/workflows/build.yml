@@ -1,5 +1,5 @@
 # Tests and builds Hindcut on every change.
-# Pushing a tag such as v0.14.1 also publishes a release with the installer.
+# A new tag or release such as v0.14.1 also gets the installer attached.
 name: Build
 
 on:
@@ -44,4 +44,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" "Hindcut Setup.exe" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Hindcut $TAG" --notes-file CHANGELOG.md
+        run: |
+          # A release made on the website already exists: add the installer to it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "Hindcut Setup.exe" --clobber
+            gh release edit "$TAG" --title "Hindcut $TAG" --notes-file CHANGELOG.md
+          else
+            gh release create "$TAG" "Hindcut Setup.exe" --verify-tag --title "Hindcut $TAG" --notes-file CHANGELOG.md
+          fi
