@@ -38,8 +38,8 @@ You need Windows 11, or Windows 10 with the [WebView2 Runtime](https://developer
 
 ## Good to know
 
-- **Early version.** So far it has mainly been tested on one PC with an NVIDIA RTX card. AMD, Intel and Windows 10 still need testing. Reports are very welcome.
-- **FPS impact has not been measured yet.**
+- **Early version.** So far it has been tested on two PCs, one with an NVIDIA RTX card and one with an AMD Radeon card. Intel graphics and Windows 10 still need testing. Reports are very welcome.
+- **FPS impact:** in one quick test in CS:GO (RX 6600, i5-12400F) we got 340 FPS without Hindcut and 337 with it. Other games and PCs can differ.
 - **New in 0.14:** the saved note, vertical clips, separate volumes, the second hotkey and favourites still need testing on real PCs.
 - **Games in a window** are not detected by themselves. Choose **Always** in Settings.
 - **Anti-cheat:** Hindcut uses the normal Windows screen capture. It does not inject into games or read their memory. We cannot promise how any anti-cheat reacts.
