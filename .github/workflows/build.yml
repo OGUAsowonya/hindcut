@@ -1,5 +1,5 @@
 # Tests and builds Hindcut on every change.
-# Pushing a tag such as v0.14.1 also creates a draft release with the installer.
+# Pushing a tag such as v0.14.1 also publishes a release with the installer.
 name: Build
 
 on:
@@ -36,11 +36,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: Hindcut Setup
-      - name: Create a draft release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" "Hindcut Setup.exe" --repo "$GITHUB_REPOSITORY" --draft --title "Hindcut $TAG" --generate-notes
+        run: gh release create "$TAG" "Hindcut Setup.exe" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Hindcut $TAG" --notes-file CHANGELOG.md

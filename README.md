@@ -30,7 +30,7 @@ The games in the pictures are made up.
 
 ## Install
 
-1. Download `Hindcut Setup.exe` from [Releases](../../releases/latest) and run it. It does not need administrator rights.
+1. Download `Hindcut.Setup.exe` from [Releases](../../releases/latest) and run it. It does not need administrator rights.
 2. Windows may warn you, because the installer is not signed yet. Choose **More info**, then **Run anyway**.
 3. Log in with Discord. Hindcut reads your name and picture, never your password.
 
