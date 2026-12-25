@@ -1,0 +1,29 @@
+name: Something does not work
+description: Tell us what went wrong
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Hindcut version
+      description: It is in the first line of the log.
+  - type: input
+    id: pc
+    attributes:
+      label: Windows version and graphics card
+      placeholder: Windows 11, RTX 3060 Ti
+  - type: input
+    id: game
+    attributes:
+      label: Game, and fullscreen or in a window
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "From %LOCALAPPDATA%\\Hindcut\\log.txt. It can contain game and window names, and issues are public, so read it first."
+      render: text

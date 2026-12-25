@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy, Hindcut</title>
+<meta name="description" content="What Hindcut keeps on your PC, what Discord sees, and what this website collects.">
+<link rel="canonical" href="https://hindcut.org/privacy.html">
+<meta name="theme-color" content="#ffa9c0">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b24'/%3E%3Cg fill='%236a6073'%3E%3Crect x='6' y='17' width='4' height='7' rx='2'/%3E%3Crect x='11.3' y='13' width='4' height='11' rx='2'/%3E%3C/g%3E%3Cg fill='%23ffa9c0'%3E%3Crect x='16.6' y='7' width='4' height='17' rx='2'/%3E%3Crect x='21.9' y='11' width='4' height='13' rx='2'/%3E%3C/g%3E%3Ccircle cx='26' cy='6' r='3' fill='%23ff5a52'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:Instrument;src:url(instrument.woff2) format("woff2");font-weight:400 700;font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#09080b;color:#cdc3d1;font:400 17px/1.6 Instrument,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{width:min(720px,100vw - 40px);margin:auto;padding:28px 0 80px}
+a{color:#ffa9c0}:focus-visible{outline:2px solid #ffa9c0;outline-offset:3px;border-radius:6px}
+h1,h2,.logo{font-family:Archivo,"Arial Black",sans-serif;font-stretch:125%;font-weight:780;letter-spacing:-.035em;line-height:1.1;color:#f7f3f6}
+.logo{display:inline-flex;align-items:center;gap:10px;font-size:18px;text-decoration:none}.logo svg{width:30px;height:30px}
+h1{font-size:clamp(38px,7vw,60px);margin:56px 0 14px}h2{font-size:23px;margin:44px 0 10px}
+p+p{margin-top:12px}ul{padding-left:20px;margin-top:10px}li{margin-top:8px}li::marker{color:#ffa9c0}b{color:#f7f3f6;font-weight:600}
+code{font:600 .95em Instrument,sans-serif;color:#f7f3f6;background:#1e1b24;padding:2px 7px;border-radius:6px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1e1b24"/><g fill="#6a6073"><rect x="6" y="17" width="4" height="7" rx="2"/><rect x="11.3" y="13" width="4" height="11" rx="2"/></g><g fill="#ffa9c0"><rect x="16.6" y="7" width="4" height="17" rx="2"/><rect x="21.9" y="11" width="4" height="13" rx="2"/></g><circle cx="26" cy="6" r="3" fill="#ff5a52"/></symbol></svg>
+<div class="wrap"><header><a class="logo" href="./"><svg aria-hidden="true"><use href="#mark"/></svg>Hindcut</a></header>
+<main><h1>Privacy</h1>
+<p>Last updated: 24 December 2026</p>
+<p>Hindcut has no server of its own. The app does not send your clips, your settings or any usage statistics to us.</p>
+<h2>What stays on your PC</h2>
+<ul>
+<li><b>Clips</b> are saved in the folder you choose. Copies made for Discord are kept in your temporary files and removed when Hindcut starts, once they are more than a day old.</li>
+<li><b>The last seconds of your screen and sound</b> are kept in memory while Hindcut records, and are gone when you pause or close it. Hindcut shows when it is recording.</li>
+<li><b>Settings, your list of favourites and a log</b> are in <code>%LOCALAPPDATA%\Hindcut</code>. The log contains technical details and the titles of fullscreen games.</li>
+</ul>
+<h2>Logging in with Discord</h2>
+<p>You log in on Discord's own page. Hindcut never sees your password.</p>
+<ul>
+<li>It asks for one permission, <code>identify</code>, and uses your display name, user ID and picture link to show who is logged in.</li>
+<li>Only your name and picture are saved, on your PC. <b>Log out</b> in Settings removes them. A name tag you set stays until you change it.</li>
+<li>Right after that, Hindcut asks Discord to end its access and does not keep the access key.</li>
+</ul>
+<h2>Discord status</h2>
+<p>Off until you turn it on. While Hindcut records, people on Discord who can see your status then see that you use Hindcut, for how long, how many seconds it keeps and how many clips you saved. It never contains the game, clip names or videos.</p>
+<h2>Others involved</h2>
+<ul>
+<li><b>Discord</b> handles the login and the status under its own privacy policy.</li>
+<li><b>Microsoft WebView2</b>, a part of Windows, shows the app's window. It follows Microsoft's privacy statement and your Windows settings.</li>
+<li><b>The website</b> has no trackers and sets no cookies of its own. The company that hosts it can see normal connection data, such as IP addresses.</li>
+</ul>
+<h2>Other people in your clips</h2>
+<p>With "Everything I hear" or the microphone on, a clip can contain the voices of people you talk to. Ask them before you share it.</p>
+<p>With the microphone on, the original clip file also holds the game and the microphone as separate sound tracks, so the volume can be changed later. Someone who gets the original file can listen to your microphone alone. Copies made with "Copy for Discord" or "Save as new clip" have one mixed track.</p>
+<h2>Questions</h2>
+<p>Open an issue <a href="https://github.com/OGUAsowonya/hindcut/issues">on GitHub</a>. Issues are public, so leave private details out.</p>
+</main></div>
+</body>
+</html>

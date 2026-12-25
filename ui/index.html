@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Hindcut</title>
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:Instrument;src:url(instrument.woff2) format("woff2");font-weight:400 700}
+:root{--shell:#09080b;--panel:#131117;--raised:#1e1b24;--lift:#2a2631;--line:#2e2a36;--ink:#f7f3f6;--muted:#a59dab;--pink:#ffa9c0;--pink-hi:#ffc3d3;--on-pink:#2b0f18;--tint:#3a2431;--rec:#ff5a52;--warn:#ffc46b;--foot:88px;--pad:32px;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--shell);color:var(--ink);font:400 14px/1.45 Instrument,"Segoe UI",sans-serif;user-select:none;overflow:hidden;display:grid;grid-template:minmax(0,1fr) var(--foot)/68px minmax(0,1fr)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:default;padding:0;text-align:left}
+input{font:inherit;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+h1,h2{font-family:Archivo,"Segoe UI",sans-serif;font-stretch:125%;letter-spacing:-.02em}
+h1{font-weight:820;font-size:36px;line-height:1.05}
+h2{font-weight:760;font-size:19px;line-height:1.2}
+.cutoff{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* login screen: nothing else is shown until somebody is logged in */
+body.locked>:not(.gate):not(script){display:none!important}
+body:not(.locked)>.gate{display:none}
+.gate{grid-area:1/1/-1/-1;position:relative;overflow:auto;display:flex;background:radial-gradient(70% 90% at 78% 100%,#5a2442,#2a1530 48%,#09080b 100%)}
+.gate .sky{position:absolute;inset:auto 0 0 0;height:58%}
+.gate .sky i{background:linear-gradient(#ffa9c0,#7d3a57);opacity:.1}
+.gate .sky i:nth-child(n+42){opacity:.85}
+@media(max-width:900px){.gate .sky i:nth-child(n+42){opacity:.16}}
+.gateIn{position:relative;z-index:1;margin:auto auto auto 0;padding:36px 32px 36px clamp(32px,9vw,120px);width:min(620px,100%)}
+.gateLogo{stroke:none;width:52px;height:52px;margin-bottom:26px}
+.gateIn h1{font-size:clamp(36px,5.4vw,56px);font-weight:840;line-height:1}
+.gateIn #gateText{margin:16px 0 24px;font-size:16px;color:#cfc7d4;max-width:46ch}
+.gateIn .steps{margin-bottom:16px;color:#cfc7d4}
+.gateGo{display:flex;gap:10px;flex-wrap:wrap}
+.gateGo .btn.main{height:50px;padding:0 24px;font-size:16px}
+.gateGo .btn.plain{height:50px}
+
+/* buttons */
+.btn{height:44px;padding:0 18px;border-radius:10px;background:var(--lift);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;white-space:nowrap}
+.btn:hover{background:#38333f}
+.btn.small{height:36px;padding:0 14px}
+.btn.main{background:var(--pink);color:var(--on-pink);font-weight:700}
+.btn.main:hover{background:var(--pink-hi)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{background:var(--raised);color:var(--muted);transform:none}
+.btn.plain{background:none;color:var(--muted)}
+.btn.plain:hover{background:var(--raised);color:var(--ink)}
+kbd{font:600 12.5px/1 Instrument,"Segoe UI",sans-serif;background:#2b0f1822;border-radius:6px;padding:6px 8px}
+.btn:disabled kbd{background:var(--lift)}
+
+/* rail */
+.rail{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 6px}
+.logo{margin-bottom:14px}
+.logo svg{stroke:none}
+.tab{position:relative;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.tab:hover{color:var(--ink);background:var(--panel)}
+.tab[aria-current]{color:var(--pink);background:var(--raised)}
+.tab.me{margin-top:auto}
+.tab::after{content:attr(aria-label);position:absolute;left:54px;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--shell);font-weight:600;font-size:13px;line-height:18px;border-radius:8px;padding:5px 10px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;visibility:hidden}
+.tab:hover::after,.tab:focus-visible::after{visibility:visible}
+.face{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#5a2442;color:var(--pink-hi);font-weight:700;font-size:15px;display:grid;place-items:center;flex:none;overflow:hidden}
+.tab.wait::before{content:"";position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--pink)}
+
+/* panel and pages */
+.panel{position:relative;margin:8px 8px 0 0;background:var(--panel);border-radius:18px;overflow:hidden}
+.page{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#3d3846 transparent;animation:in .16s ease-out}
+@keyframes in{from{opacity:0}}
+
+/* clips */
+.hero{position:relative;padding:36px var(--pad) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(53%,680px));gap:36px;align-items:center;overflow:hidden;
+  background:radial-gradient(52% 88% at 76% 40%,#ffa9c052,#b0567a30 45%,transparent 100%),radial-gradient(75% 120% at 88% 0,#5a2442,transparent 100%),radial-gradient(70% 110% at 22% 0,#2a1530,transparent 100%)}
+.sky{display:flex;align-items:flex-end;gap:.45%;pointer-events:none}
+.sky i{flex:1;border-radius:4px 4px 0 0}
+.hero .sky{position:absolute;inset:auto 0 0 0;height:62%}
+.hero .sky i{background:linear-gradient(#ffa9c01f,#ffa9c005)}
+.hero>*{position:relative}
+.about{container-type:inline-size;min-width:0}
+.about h1{font-size:clamp(25px,calc(100cqw/(var(--n,12)*.76)),66px);line-height:1;letter-spacing:-.03em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:.08em}
+.about p{color:#d0c6d2;margin:12px 0 24px}
+.do{display:flex;flex-wrap:wrap;gap:10px}
+.hero .btn:not(.main){background:#3b2c3c}.hero .btn:not(.main):hover{background:#4b394c}.hero .btn:not(.main):disabled{background:#2c222e;color:#c9bfcb}
+#heroShare{min-width:158px;font-variant-numeric:tabular-nums}
+.pic{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:var(--raised);overflow:hidden;position:relative}
+.pic canvas,.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .len{position:absolute;right:8px;bottom:8px;background:#09080bdb;border-radius:6px;padding:2px 7px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+#heroPic{box-shadow:0 18px 50px #09080b8c}
+#heroPic:hover,.clip:hover .pic{outline:2px solid var(--pink);outline-offset:2px}
+.more{padding:26px var(--pad) 32px}
+.bar{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px}
+.bar span,.next{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:22px 16px}
+.clip{display:block;min-width:0;border-radius:12px}
+.clip b{display:block;font-weight:600;margin-top:10px}
+.clip small{color:var(--muted);font-size:13px}
+
+/* no clips */
+#none{height:100%;min-height:326px;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(60% 75% at 78% 78%,#ffa9c038,#8d3f6024 50%,transparent 100%),radial-gradient(85% 100% at 82% 100%,#5a2442,transparent 100%),radial-gradient(70% 90% at 15% 0,#2a1530,transparent 100%)}
+.invite{padding:44px var(--pad) 0;flex:none}
+.invite h1{font-size:clamp(34px,6vw,64px);line-height:1;letter-spacing:-.03em;max-width:12em}
+.invite p{color:#d0c6d2;font-size:16px;margin-top:16px;max-width:31em}
+.invite kbd{display:inline-block;background:var(--pink);color:var(--on-pink);font-size:14px;font-weight:700;padding:5px 9px;margin:0 2px}
+.kept{flex:1;min-height:90px;margin-top:26px;display:flex;flex-direction:column}
+.kept p{width:50%;margin-left:auto;padding:0 0 7px 10px;border-left:2px solid var(--pink);margin-bottom:-1px;color:var(--pink-hi);font-weight:600;font-size:13px}
+.kept .sky{flex:1;gap:4px;min-height:0}
+.kept .sky i{background:linear-gradient(#5a4258,#2c1f30)}
+.kept .sky i:nth-child(n+31){background:linear-gradient(var(--pink),#7d3a57)}
+
+/* settings */
+.wide{max-width:1240px;margin:0 auto;padding:32px var(--pad) 36px}
+.wide>h1{margin-bottom:22px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:26px 24px;align-items:start}
+.cols>div{display:grid;gap:26px;min-width:0}
+.group h2{margin:0 0 10px 2px}
+.card{background:var(--raised);border-radius:12px}
+.row{padding:15px 18px 17px;min-width:0}
+.row+.row{border-top:1px solid var(--line)}
+.row h3{font-size:14.5px;font-weight:600}
+.row p{color:var(--muted);font-size:13px;margin-top:2px}
+.side{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.side>div{min-width:0;flex:1}
+.pick{display:flex;background:var(--panel);border-radius:10px;padding:3px;margin-top:11px}
+.pick button{flex:1;height:34px;text-align:center;border-radius:8px;font-weight:600;color:var(--muted)}
+.pick button:hover{color:var(--ink)}
+.pick [aria-checked=true],.pick [aria-checked=true]:hover{background:var(--tint);color:var(--pink)}
+.switch{width:46px;height:26px;border-radius:13px;background:#4a4453;position:relative;flex:none}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .14s}
+.switch[aria-checked=true]{background:var(--pink)}
+.switch[aria-checked=true]::after{transform:translateX(20px);background:var(--on-pink)}
+.key{min-width:92px;height:40px;border-radius:10px;background:var(--panel);padding:0 14px;font-weight:600;text-align:center;flex:none}
+.key:hover{background:var(--lift)}
+.key.wait{outline:2px solid var(--pink);color:var(--pink)}
+.field{width:100%;min-width:0;height:42px;border:1px solid #6d6478;border-radius:10px;background:var(--panel);font-weight:600;padding:0 13px;user-select:text}
+.field::placeholder{color:var(--muted);font-weight:400;opacity:1}
+.field:focus{border-color:var(--pink);outline:1px solid var(--pink)}
+.row .warnText{color:var(--warn);margin-top:9px}
+.line{display:flex;gap:8px;margin-top:11px}
+.line .btn{height:42px}
+.screen{position:relative;margin-top:10px;aspect-ratio:16/8;border-radius:10px;overflow:hidden;background:radial-gradient(70% 90% at 60% 100%,#a3547499,transparent),linear-gradient(#2a1530,#5a2442);display:grid;grid-template:1fr 1fr/1fr 1fr}
+.screen .sky{position:absolute;inset:auto 0 0 0;height:60%}
+.screen .sky i{background:#ffa9c026}
+.screen button{position:relative;display:flex;padding:11px 13px;min-width:0;font:600 13px/18px "Segoe UI",Instrument,sans-serif;color:#fff;text-shadow:0 1px 4px #000c}
+.screen button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screen button[data-v="1"],.screen button[data-v="3"]{justify-content:flex-end}.screen button[data-v="2"],.screen button[data-v="3"]{align-items:flex-end}
+.screen button{flex-wrap:wrap;align-content:flex-start}.screen button[data-v="2"],.screen button[data-v="3"]{align-content:flex-end}.screen button span{max-width:100%}
+.screen button[data-on=true]::after{content:"Make your clips on hindcut.org";flex-basis:100%;font-size:9px;line-height:12px;color:#ffffffd6;white-space:nowrap}.screen button[data-v="1"]::after,.screen button[data-v="3"]::after{text-align:right}
+.screen button[aria-checked=false]::before{content:"";width:22px;height:8px;margin:5px 0;border-radius:4px;background:#ffffff47}
+.screen button:hover{background:#ffffff14}.screen button:focus-visible{outline-offset:-3px}
+.path{overflow-wrap:anywhere;user-select:text}
+.me2{display:flex;flex-wrap:wrap;align-items:center;gap:13px}
+.me2>div{flex:1;min-width:min(200px,60%)}
+.me2.out #login{margin-left:57px;height:40px}.me2.out>div{min-width:calc(100% - 57px)}
+.me2.out .face{align-self:flex-start}
+.me2 .face{width:44px;height:44px;font-size:18px}
+.me2 .face.off{background:var(--lift);color:var(--muted)}
+.steps{color:var(--muted);font-size:13px;margin:12px 0 0;padding-left:18px;display:grid;gap:5px}
+.steps b{color:var(--ink);font-weight:600;user-select:all;overflow-wrap:anywhere}
+
+/* one clip */
+#clip{container-type:size;display:flex}
+.player{margin:auto;width:min(100cqw - 48px,(100cqh - 226px)*16/9 + 208px);min-width:560px;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px 18px}
+.head{grid-column:1/-1;display:flex;align-items:center;gap:14px}
+.head div{flex:1;min-width:0}
+.head span{color:var(--muted);font-size:13px}
+#pName{display:block;width:calc(100% + 9px);font:760 22px/1.2 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.02em;background:none;border:0;border-radius:8px;padding:3px 9px;margin:0 0 1px -9px;text-overflow:ellipsis}
+#pName:hover,#pName:focus{background:var(--raised)}
+#pName:focus{user-select:text}
+.player video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block}
+.acts{display:flex;flex-direction:column;gap:8px;min-width:0}
+.acts .btn{width:100%;padding:0 10px;font-variant-numeric:tabular-nums}
+.acts p{color:var(--muted);font-size:13px;line-height:1.35;padding:0 2px 6px}
+.acts .plain{height:38px;justify-content:flex-start}
+.acts .plain:first-of-type{margin-top:auto}
+.stage{position:relative;border-radius:12px;overflow:hidden;align-self:start}
+.crop{position:absolute;overflow:hidden;touch-action:none}
+.win{position:absolute;top:0;bottom:0;cursor:ew-resize;border:2px solid var(--pink);border-radius:8px;box-shadow:0 0 0 2000px #09080bb8}
+.star[aria-pressed=true]{color:var(--pink)}.star[aria-pressed=true] svg{fill:currentColor}
+.opts{grid-column:1/-1;display:flex;align-items:center;gap:20px;min-height:42px}
+.opts .pick{margin:0;width:190px;flex:none;background:var(--raised)}
+.opts label{display:flex;align-items:center;gap:9px;font-weight:600;color:var(--muted);flex:0 1 230px;min-width:0}
+.opts input{flex:1;min-width:50px;accent-color:var(--pink);height:22px}
+.opts output{width:42px;font-weight:400;font-variant-numeric:tabular-nums}
+.opts p{color:var(--muted);font-size:13px;line-height:1.3;margin-left:auto;text-align:right}
+@media(max-height:600px){.player{width:min(100cqw - 48px,(100cqh - 262px)*16/9 + 208px)!important}}
+@media(max-width:940px){.opts p{display:none}.opts{gap:14px}.opts .pick{width:160px}}
+.mark{position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:8px;background:#09080bdb;color:var(--pink);display:grid;place-items:center}.mark svg{fill:currentColor;width:16px;height:16px}
+.only{height:32px;padding:0 12px 0 9px;border-radius:9px;color:var(--muted);font-weight:600;display:inline-flex;align-items:center;gap:6px;margin-left:auto}.only:hover{color:var(--ink);background:var(--raised)}.only[aria-pressed=true]{color:var(--pink);background:var(--tint)}.only[aria-pressed=true] svg{fill:currentColor}
+.ctl{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+#play{width:46px;height:46px;padding:0}
+.track{flex:1;height:46px;position:relative;background:var(--raised);border-radius:10px;touch-action:none}
+.ticks{position:absolute;inset:0 16px;pointer-events:none;background:linear-gradient(90deg,#655c6f 2px,transparent 2px) 0 50%/20px 14px repeat-x}
+.keep{position:absolute;top:0;bottom:0;background:#ffa9c026;border-block:3px solid var(--pink)}
+.grip{position:absolute;top:0;bottom:0;width:16px;margin-left:-16px;background:var(--pink);border-radius:10px 0 0 10px;cursor:ew-resize;z-index:2;touch-action:none}
+.grip:hover{background:var(--pink-hi)}
+.grip.end{margin-left:0;border-radius:0 10px 10px 0}
+.grip::after{content:"";position:absolute;left:7px;top:15px;bottom:15px;width:2px;background:var(--on-pink);border-radius:2px}
+.pin{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px;pointer-events:none;z-index:3}
+#time{min-width:104px;text-align:right}
+
+/* bottom bar */
+.foot{grid-column:1/-1;display:grid;grid-template-columns:minmax(200px,264px) minmax(0,1fr) auto;align-items:center;gap:24px;padding:0 12px 0 20px}
+.now{display:flex;gap:12px;min-width:0}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--rec);flex:none;margin-top:4px}
+.paused .dot{background:none;border:3px solid var(--muted)}
+.bad .dot{background:var(--warn);border:0}
+.now div{min-width:0}
+.now b{display:block;font-weight:700;font-size:15px;line-height:20px}
+.now p{color:var(--muted);font-size:12.5px;line-height:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.now p.warnText{color:var(--warn)}
+.reel{min-width:0}
+#reel{display:block;width:100%;height:42px}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;line-height:16px;margin-top:4px}
+.go{display:flex;gap:8px}
+#save{padding:0 9px 0 16px;gap:12px}
+#pause{padding:0 16px 0 13px;min-width:98px}
+@media(min-width:961px) and (max-width:1240px){.long .foot{grid-template-columns:186px minmax(0,1fr) auto;gap:14px}.long #pause{min-width:44px;padding:0}.long #pause span{position:absolute;opacity:0}}
+.toast{position:fixed;left:calc(50% + 30px);bottom:calc(var(--foot) + 16px);transform:translateX(-50%);background:var(--ink);color:var(--shell);font-weight:600;border-radius:10px;padding:11px 16px;max-width:min(560px,80vw);z-index:9;box-shadow:0 8px 30px #000a}
+
+@media(max-width:960px){
+  :root{--foot:112px;--pad:24px}
+  .foot{grid-template:auto auto/minmax(0,1fr) auto;gap:9px 16px;align-content:center}
+  .reel{grid-row:1;grid-column:1/-1;display:flex;align-items:flex-end;gap:10px}
+  #reel{height:32px;flex:1;min-width:0;order:1}
+  .scale{display:contents}.scale span{white-space:nowrap;line-height:12px}.scale span:last-child{order:2}
+  .now p{-webkit-line-clamp:1}
+  .hero{gap:24px;padding-block:26px 30px}
+  .about p{margin:8px 0 16px}
+  .invite{padding-top:28px}.invite p{margin-top:12px;font-size:15px}.kept{margin-top:16px}
+  .player{grid-template-columns:minmax(0,1fr) 172px;gap:10px 14px;padding:10px 0;width:min(100cqw - 40px,(100cqh - 146px)*16/9 + 186px)}
+  .player .btn{height:40px}#play{width:40px;height:40px}.player .plain{height:34px}
+  .track{height:40px}.grip::after{top:12px;bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<body class="paused locked">
+<section class="gate" id="gate" aria-label="Log in"><div class="sky" data-sky="64" aria-hidden="true"></div><div class="gateIn" id="gateIn" hidden>
+  <svg class="gateLogo" viewBox="0 0 32 32" aria-hidden="true" stroke="none"><rect width="32" height="32" rx="8" fill="#1e1b24"/><g fill="#6a6073"><rect x="6" y="17.5" width="3.8" height="7" rx="1.1"/><rect x="11.4" y="13.5" width="3.8" height="11" rx="1.1"/></g><g fill="#ffa9c0"><rect x="16.8" y="7.5" width="3.8" height="17" rx="1.1"/><rect x="22.2" y="11.5" width="3.8" height="13" rx="1.1"/></g><circle cx="26" cy="6.5" r="3.4" fill="#ff5a52"/></svg>
+  <h1 id="gateTitle"></h1><p id="gateText" role="status"></p>
+  <div id="gateSetup" hidden><ol class="steps"><li>Open <b>discord.com/developers/applications</b>, choose New Application and name it Hindcut.</li><li>On the OAuth2 page, add the redirect <b>http://127.0.0.1:47823/callback</b> and save.</li><li>Copy the Application ID from General Information and paste it here.</li></ol>
+    <form class="line" id="gateForm"><input class="field" id="gateId" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Application ID" aria-label="Discord application ID"><button class="btn main">Continue</button></form></div>
+  <div class="gateGo" id="gateGo"><button class="btn main" id="gateLogin"></button><button class="btn plain" id="gateChange" hidden>Change application ID</button></div>
+  <p class="warnText" id="gateWarn" role="status" hidden></p>
+</div></section>
+<nav class="rail" aria-label="Hindcut">
+  <div class="logo"><svg width="38" height="38" viewBox="0 0 38 38" role="img" aria-label="Hindcut"><rect width="38" height="38" rx="11" fill="#1e1b24"/><rect x="8" y="20" width="4" height="7" rx="2" fill="#6a6073"/><rect x="14" y="16" width="4" height="11" rx="2" fill="#6a6073"/><rect x="20" y="10" width="4" height="17" rx="2" fill="#ffa9c0"/><rect x="26" y="14" width="4" height="13" rx="2" fill="#ffa9c0"/><circle cx="31" cy="7.5" r="3" fill="#ff5a52"/></svg></div>
+  <button class="tab" id="navClips" aria-label="Clips"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="2.5" y="4" width="17" height="14" rx="3"/><path d="M9.3 8.2l4.6 2.8-4.6 2.8z" fill="currentColor"/></svg></button>
+  <button class="tab" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 7h8.5M16.5 7H19M3 15h2.5M10.5 15H19"/><circle cx="14" cy="7" r="2.5"/><circle cx="8" cy="15" r="2.5"/></svg></button>
+  <button class="tab" id="folder" aria-label="Open clips folder"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M2.5 15.5v-10a1.5 1.5 0 0 1 1.5-1.5h4l2.200 2.600H18a1.5 1.5 0 0 1 1.5 1.5v7.400A1.5 1.5 0 0 1 18 17H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg></button>
+  <button class="tab me" id="me" aria-label="Log in with Discord"><svg id="meIcon" width="22" height="22" viewBox="0 0 24 24" style="stroke:none;fill:currentColor"><path id="dcPath" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span class="face" id="meFace" hidden></span></button>
+</nav>
+
+<main class="panel">
+  <section class="page" id="clips" aria-label="Clips">
+    <div class="hero" id="hero" hidden>
+      <div class="sky" data-sky="46" aria-hidden="true"></div>
+      <div class="about"><h1 id="heroName"></h1><p id="heroInfo"></p><div class="do"><button class="btn main" id="heroOpen">Open</button><button class="btn" id="heroShare">Copy for Discord</button></div></div>
+      <button class="pic" id="heroPic" aria-label="Open the newest clip"><div class="len" hidden></div></button>
+    </div>
+    <div class="more" id="more" hidden><div class="bar"><h2 id="moreTitle">More clips</h2><button class="only" id="only" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 22 22"><path d="M11 3.2l2.4 5 5.500.7-4 3.800 1 5.400-4.900-2.700-4.900 2.700 1-5.400-4-3.800 5.500-.7z"/></svg>Favourites</button><span id="space"></span></div><div class="grid" id="grid"></div><p class="next" id="next"></p></div>
+    <div id="none" hidden>
+      <div class="invite"><h1>Your next great moment goes here</h1><p>Play a game. When something good happens, press <kbd id="noneKey"></kbd> and Hindcut saves the last <span id="noneLen"></span> as a clip.</p></div>
+      <div class="kept" aria-hidden="true"><p id="keptText"></p><div class="sky" data-sky="60"></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="settings" aria-label="Settings" hidden><div class="wide">
+    <h1>Settings</h1>
+    <div class="cols"><div>
+      <div class="group"><h2>Recording</h2><div class="card">
+        <div class="row"><h3>When to record</h3><p id="whenHelp"></p><div class="pick" role="radiogroup" aria-label="When to record" id="when"><button data-v="games">Only in games</button><button data-v="always">Always</button></div></div>
+        <div class="row"><h3>Quality</h3><p id="qualityHelp"></p><div class="pick" role="radiogroup" aria-label="Quality" id="quality"><button data-v="0">Light</button><button data-v="1">Medium</button><button data-v="2">High</button></div></div>
+        <div class="row"><h3>Clip length</h3><p>How far back a clip goes when you save.</p><div class="pick" role="radiogroup" aria-label="Clip length" id="length"><button data-v="15">15 s</button><button data-v="30">30 s</button><button data-v="60">60 s</button><button data-v="120">2 min</button></div></div>
+        <div class="row"><div class="side"><div><h3>Save hotkey</h3><p id="keyHint">Works while you are in a game. Click the key to change it.</p></div><button class="key" id="key" aria-describedby="keyHint"><span id="keyText"></span></button></div><p class="warnText" id="keyWarn" hidden></p></div>
+        <div class="row"><div class="side"><div><h3>Long clip hotkey</h3><p id="keyHint2"></p></div><button class="key" id="key2" aria-describedby="keyHint2"><span id="keyText2"></span></button></div><p class="warnText" id="keyWarn2" hidden></p></div>
+        <div class="row side"><div><h3>Show a note when a clip is saved</h3><p>Small, top right, for two seconds. It never ends up in your clips.</p></div><button class="switch" role="switch" id="popup" aria-label="Show a note when a clip is saved"></button></div>
+      </div></div>
+      <div class="group"><h2>Sound</h2><div class="card">
+        <div class="row"><h3>Sound in clips</h3><p id="soundHelp"></p><div class="pick" role="radiogroup" aria-label="Sound in clips" id="sound"><button data-v="game">Only the game</button><button data-v="everything">Everything I hear</button></div></div>
+        <div class="row side"><div><h3>Microphone</h3><p>Adds your voice to clips. Applies from now on.</p></div><button class="switch" role="switch" id="mic" aria-label="Microphone"></button></div>
+      </div></div>
+    </div><div>
+      <div class="group"><h2>Sharing</h2><div class="card"><div class="row">
+        <div class="side"><div><h3>Name tag</h3><p>Puts your name and a small hindcut.org line on clips you copy for Discord or save as new. Your originals stay clean.</p></div><button class="switch" role="switch" id="tag" aria-label="Name tag"></button></div>
+        <div id="tagMore" hidden><div class="line"><input class="field" id="tagName" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Your display name" aria-label="Display name"><button class="btn" id="useName" hidden>Use Discord name</button></div>
+        <div class="screen" id="corner" role="radiogroup" aria-label="Corner for the name tag"><div class="sky" data-sky="34" aria-hidden="true"></div><button data-v="0" aria-label="Top left"><span></span></button><button data-v="1" aria-label="Top right"><span></span></button><button data-v="2" aria-label="Bottom left"><span></span></button><button data-v="3" aria-label="Bottom right"><span></span></button></div><p>Click a corner to move it.</p></div>
+      </div></div></div>
+      <div class="group" id="dcGroup"><h2>Discord</h2><div class="card">
+        <div class="row"><div class="me2"><span class="face off" id="dcFace"></span><div><h3 class="cutoff" id="dcName"></h3><p id="dcLogin"></p></div><button class="btn small" id="login"></button></div><p class="warnText" id="loginWarn" role="status" hidden></p></div>
+        <div class="row side"><div><h3>Show status on Discord</h3><p id="dcHelp"></p></div><button class="switch" role="switch" id="discord" aria-label="Show status on Discord"></button></div>
+        <div class="row" id="idRow"><div class="side"><div><h3>Application ID</h3><p id="idHelp"></p></div><button class="btn small" id="idOpen" aria-controls="dcMore"></button></div>
+          <div id="dcMore" hidden><ol class="steps"><li>Go to <b>discord.com/developers/applications</b>, choose New Application and name it Hindcut.</li><li>On the OAuth2 page, add the redirect <b>http://127.0.0.1:47823/callback</b> and save.</li><li>Copy the Application ID from General Information and paste it here.</li></ol>
+          <form class="line" id="dcForm"><input class="field" id="dcId" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Application ID" aria-label="Discord application ID"><button class="btn">Save ID</button></form></div><p class="warnText" id="dcWarn" hidden></p></div>
+      </div></div>
+      <div class="group"><h2>App</h2><div class="card">
+        <div class="row side"><div><h3>Save folder</h3><p class="path" id="folderPath"></p></div><button class="btn small" id="pick" aria-label="Change the save folder">Change</button></div>
+        <div class="row side"><div><h3>Start with Windows</h3><p>Starts quietly next to the clock.</p></div><button class="switch" role="switch" id="start" aria-label="Start with Windows"></button></div>
+      </div></div>
+    </div></div>
+  </div></section>
+
+  <section class="page" id="clip" aria-label="Clip" hidden><div class="player">
+    <div class="head"><div><input id="pName" maxlength="60" spellcheck="false" autocomplete="off" aria-label="Clip name, click to rename" title="Click to rename"><span id="pInfo"></span></div><button class="btn plain star" id="fav" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 22 22"><path d="M11 3.2l2.4 5 5.500.7-4 3.800 1 5.400-4.900-2.700-4.900 2.700 1-5.400-4-3.800 5.500-.7z"/></svg><span id="favText">Favourite</span></button><button class="btn plain" id="shut" style="padding:0 12px" aria-label="Close clip"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+    <div class="stage" id="stage"><video id="video"></video><div class="crop" id="crop" hidden><div class="win" id="cropWin" role="slider" tabindex="0" aria-label="Part of the picture to keep" aria-valuemin="0" aria-valuemax="100"></div></div></div>
+    <div class="acts"><button class="btn main" id="share"><span id="shareText">Copy for Discord</span></button><p>Fits the 20 MB limit. <span id="hint"></span></p><button class="btn" id="cutNew">Save as new clip</button>
+      <button class="btn plain" id="show" style="margin-top:auto"><svg width="18" height="18" viewBox="0 0 22 22"><path d="M2.5 15.5v-10a1.5 1.5 0 0 1 1.5-1.5h4l2.200 2.600H18a1.5 1.5 0 0 1 1.5 1.5v7.400A1.5 1.5 0 0 1 18 17H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg>Show in folder</button>
+      <button class="btn plain" id="del"><svg width="18" height="18" viewBox="0 0 22 22"><path d="M3.5 6h15M8 6V3.5h6V6M5.5 6l1 12.5h9l1-12.5"/></svg>Delete</button></div>
+    <div class="ctl"><button class="btn" id="play" aria-label="Pause clip"></button><div class="track" id="track"><div class="ticks" id="ticks"></div><div class="keep" id="keep"></div><button class="grip" id="gA" role="slider" aria-label="Start of clip"></button><button class="grip end" id="gB" role="slider" aria-label="End of clip"></button><div class="pin" id="pin"></div></div><span id="time"></span></div>
+    <div class="opts"><div class="pick" id="shape" role="radiogroup" aria-label="Shape of the shared clip"><button data-v="wide">Wide</button><button data-v="tall">Vertical</button></div>
+      <label><span id="volGameName">Game</span><input type="range" id="volGame" min="0" max="200" step="10" value="100"><output id="volGameOut">100%</output></label>
+      <label id="volMicBox"><span>Mic</span><input type="range" id="volMic" min="0" max="200" step="10" value="100"><output id="volMicOut">100%</output></label><p id="optHint"></p></div>
+  </div></section>
+</main>
+
+<footer class="foot">
+  <div class="now"><i class="dot"></i><div><b class="cutoff" id="title" role="status">Starting</b><p id="sub"></p></div></div>
+  <div class="reel" title="One bar is one second. Taller bars mean more action."><canvas id="reel" aria-hidden="true"></canvas><div class="scale" id="scale"><span id="ago"></span><span>Now</span></div></div>
+  <div class="go"><button class="btn" id="pause"></button><button class="btn main" id="save" disabled><span id="saveText">Save clip</span><kbd id="saveKey"></kbd></button></div>
+</footer>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id), host=window.chrome&&chrome.webview, send=m=>host?host.postMessage(m):mock(m);
+let S={}, U={name:'',avatar:''}, clips=[], open=null, page='clips', waiting=false, toastTimer, nameTimer, nameHold=0, back=null, idOpen=false, flash=false, percent=-1;
+const CLIPS=host?'https://clips.hindcut.example/':'';
+// State comes in every second, so only touch what really changed.
+const txt=(id,t)=>{const e=typeof id=='string'?$(id):id;if(e.textContent!==t)e.textContent=t;}, attr=(e,k,v)=>{v=String(v);if(e.getAttribute(k)!==v)e.setAttribute(k,v);};
+const ICON={pause:'<svg width="16" height="16" viewBox="0 0 16 16"><path d="M5 3v10M11 3v10" stroke-width="2.6"/></svg>',play:'<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4.5 3l8 5-8 5z" fill="currentColor"/></svg>'};
+
+// Bar art: fixed heights, drawn once.
+for(const e of document.querySelectorAll('.sky')){const n=+e.dataset.sky;for(let i=0;i<n;i++){const t=i/n*60,h=.3+.16*Math.sin(t*.55)+.12*Math.sin(t*1.7+1)+.09*Math.sin(t*3.1)+.42*Math.exp(-((t-47)**2)/26)+.18*Math.exp(-((t-20)**2)/14),b=document.createElement('i');b.style.height=Math.max(6,Math.min(100,h*100)).toFixed(1)+'%';e.append(b);}}
+
+function state(s){
+  S=s; const b=document.body.classList; b.toggle('paused',!s.active); b.toggle('bad',!!(s.failed&&s.active)); b.toggle('long',s.seconds==120&&s.hotkey.length>4);
+  const wait=s.on&&!s.active; txt('title',wait?'Waiting for a game':!s.active?'Paused':s.failed?'Recording has a problem':s.game?'Recording '+s.game:'Recording your screen'); $('title').title=s.game||'';
+  const keyBad=!s.hotkeyOk&&s.on;
+  txt('sub',keyBad?s.hotkey+' is already used by another app. Change it in Settings.':wait?'Recording starts by itself in a fullscreen game.':!s.active?'Nothing is being recorded or kept.':s.failed?'Trying again. Details are in log.txt.':s.game?'Save any time. Your clips stay on this PC.':s.sound=='game'?'No game found yet, so no sound.':'No game found yet.');
+  $('sub').classList.toggle('warnText',keyBad);
+  if($('pause').dataset.on!==String(!!s.on)){$('pause').dataset.on=!!s.on;$('pause').innerHTML=s.on?ICON.pause+'<span>Pause</span>':ICON.play+'<span>Resume</span>';$('pause').title=s.on?'Pause recording':'Resume recording';}
+  const sec=s.seconds, name=sec==120?'2 minutes':sec+' seconds';
+  $('save').disabled=!s.active; txt('saveText','Save last '+name); txt('saveKey',s.hotkey); txt('ago',name+' ago'); strip();
+  mark('sound',s.sound); mark('length',sec); mark('when',s.always?'always':'games'); mark('quality',s.quality);
+  txt('whenHelp',s.always?'Also records your desktop and games in a window.':'Uses almost nothing until a fullscreen game opens. For games in a window, pick Always.');
+  txt('qualityHelp',['720p at 30 fps. Easiest on your PC.','720p at 60 fps. A good middle.','1080p at 60 fps. Best picture.'][s.quality]+' Changing this clears the seconds kept so far.');
+  txt('soundHelp',s.sound=='game'?'Friends on Discord and your music stay out of the clip.':'Includes Discord calls, music and everything else you hear.');
+  for(const id of ['mic','start','tag','discord','popup']) attr($(id),'aria-checked',!!s[id]);
+  mark('corner',s.corner); $('tagMore').hidden=!s.tag; if(document.activeElement!=$('tagName')&&Date.now()>nameHold&&$('tagName').value!==(s.name||''))$('tagName').value=s.name||''; tagPreview();
+  txt('folderPath',s.folder||'');
+  if(!waiting){txt('keyText',s.hotkey);txt('keyText2',s.hotkey2||'Off');txt('keyHint2',KEYHINT.key2());}
+  const cap2=/^Shift\+(\w)$/.exec(s.hotkey2||'');$('keyWarn2').hidden=!s.hotkey2||s.hotkey2Ok&&!cap2;txt('keyWarn2',!s.hotkey2Ok?s.hotkey2+' is already in use. Pick another one.':cap2?'You cannot type '+(/\d/.test(cap2[1])?'Shift+':'a capital ')+cap2[1]+' while Hindcut runs. Add Ctrl or Alt, or use an F key.':'');
+  const cap=/^Shift\+(\w)$/.exec(s.hotkey); $('keyWarn').hidden=s.hotkeyOk&&!cap; txt('keyWarn',!s.hotkeyOk?s.hotkey+' is already used by another app. Pick another one.':cap?'You cannot type '+(/\d/.test(cap[1])?'Shift+':'a capital ')+cap[1]+' while Hindcut runs. Add Ctrl or Alt, or use an F key.':'');
+  txt('noneKey',s.hotkey); txt('noneLen',name); txt('keptText','Kept when you press '+s.hotkey); txt('next','Your next clips line up here. Press '+s.hotkey+' in a game to save the last '+name+'.');
+  discord();
+  gate();
+}
+function discord(){
+  const s=S, bad=s.discordStatus==3, busy=s.login==1&&!U.name, form=idOpen||bad||(s.discord&&!s.discordId);
+  txt('dcName',U.name||(busy?'Finish in your browser':'Not logged in')); $('dcName').title=U.name;
+  txt('dcLogin',U.name?'Hindcut shows your name and picture here and keeps no access to your account.':busy?'Discord opened there. Say yes and come back.':'Shows your name and picture in Hindcut and can fill in your name tag. Hindcut keeps no access to your account.');
+  txt('login',U.name?'Log out':busy?'Cancel':'Log in with Discord'); $('login').classList.toggle('main',!U.name&&!busy);
+  const failed=!U.name&&(s.login==2||s.login==3); $('loginWarn').hidden=!failed; txt('loginWarn',!failed?'':s.login==2?'Login did not work. Check the redirect in step 2, then try again.':'Login was cancelled or took too long. You can try again.');
+  txt('dcHelp',!s.discord?'Friends see Hindcut and how many clips you saved while you record. Never which game or clip.':!s.discordId?'Paste the application ID below to finish.':['Off','Looking for the Discord app on this PC.','Connected. Shows on your profile while recording.','Not connected.'][s.discordStatus]||'');
+  txt('idHelp',s.discordId?bad?'Discord does not know this ID.':'Saved on this PC.':'Needed once for login and status. It is free.');
+  txt('idOpen',form?'Close':s.discordId?'Change':'Set up'); $('idOpen').hidden=form&&!idOpen; attr($('idOpen'),'aria-expanded',form); $('dcMore').hidden=!form;
+  if(bad){$('dcWarn').hidden=false;txt('dcWarn','Discord does not know this ID. Copy it again and paste it here.');}else if(!form)$('dcWarn').hidden=true;
+  const m=$('me'); attr(m,'aria-label',U.name||(busy?'Finish in your browser':'Log in with Discord')); m.classList.toggle('wait',busy); $('meIcon').style.display=U.name?'none':''; $('meFace').hidden=!U.name;
+  $('useName').hidden=!U.name||(s.name||'')==U.name.slice(0,24).trim();
+}
+function face(e){e.replaceChildren();if(!U.name)return;if(/^data:image\//.test(U.avatar)){const i=new Image();i.alt='';i.className='face';i.style.cssText='width:100%;height:100%';i.src=U.avatar;i.onerror=()=>{e.textContent=[...U.name][0].toUpperCase();};e.append(i);}else e.textContent=[...U.name][0].toUpperCase();}
+let known=false, gateForm=false;
+function gate(){
+  const s=S, busy=s.login==1, need=!s.builtin&&(!s.discordId||gateForm), ready=known&&s.type, was=document.body.classList.contains('locked'); $('idRow').hidden=!!s.builtin;
+  if(!ready)return; document.body.classList.toggle('locked',!U.name); $('gateIn').hidden=false; if(U.name){gateForm=false;if(was)go('clips');return;}
+  txt('gateTitle',busy?'Finish in your browser':need?'Set up login once':'Log in to start clipping');
+  txt('gateText',busy?'Discord opened in your browser. Press Authorize there and Hindcut opens by itself.':need?'Hindcut needs its own application ID from Discord. It is a public number, not a password.':'Hindcut reads your Discord name and picture, nothing else. It never sees your password, and your clips stay on this PC.');
+  $('gateSetup').hidden=!need||busy; $('gateGo').hidden=need&&!busy; txt('gateLogin',busy?'Cancel':'Log in with Discord'); $('gateLogin').classList.toggle('main',!busy); $('gateChange').hidden=busy||!!s.builtin||!s.discordId;
+  const f=!busy&&!need&&(s.login==2||s.login==3); if(!need||busy)$('gateWarn').hidden=!f;
+  if(f)txt('gateWarn',s.login==3?'Login was cancelled or took too long. You can try again.':s.builtin?'Login did not work. Check your internet connection and try again.':'Login did not work. Check your internet connection, and that the application ID and the redirect are right.');
+}
+function user(m){U={name:m.name||'',avatar:m.avatar||''};face($('meFace'));face($('dcFace'));$('dcFace').classList.toggle('off',!U.name);$('dcFace').parentNode.classList.toggle('out',!U.name);known=known||!!m.type;if(!U.name){const g=$('meIcon').cloneNode(true);g.removeAttribute('id');g.style.display='';$('dcFace').append(g);}discord();gate();}
+function tagPreview(){for(const b of $('corner').querySelectorAll('button')){const on=b.dataset.v==S.corner;txt(b.firstChild,on?($('tagName').value.trim()||'Your name'):'');b.dataset.on=on;}}
+function mark(id,v){for(const b of $(id).querySelectorAll('button')){attr(b,'role','radio');attr(b,'aria-checked',b.dataset.v==v);}}
+
+// The last seconds, one bar each. One small canvas, drawn once a second on whole pixels.
+function strip(){
+  const c=$('reel'), n=S.seconds, r=devicePixelRatio||1, w=Math.round(c.clientWidth*r), h=Math.round(c.clientHeight*r); if(!n||!w)return;
+  if(c.width!=w||c.height!=h){c.width=w;c.height=h;} const g=c.getContext('2d'); g.clearRect(0,0,w,h);
+  const step=Math.max(2,Math.floor(w/n)), gap=Math.max(1,Math.min(Math.round(5*r),Math.round(step*.28))), bw=step-gap, left=w-step*n+gap, bars=(S.bars||[]).slice(-n), top=Math.max(150000,...bars), off=n-bars.length, min=Math.round(3*r);
+  for(let i=0;i<n;i++){const v=bars[i-off], x=left+i*step, y=v===undefined?min:Math.max(min*2,Math.round(h*Math.sqrt(v/top))); g.fillStyle=v===undefined||!S.active?'#4a4453':flash?'#f7f3f6':'#ffa9c0'; g.beginPath(); g.roundRect(x,h-y,bw,y,[Math.min(bw/2,3*r),Math.min(bw/2,3*r),0,0]); g.fill();}
+  const pad=innerWidth>960?Math.max(0,Math.floor(left/r))+'px':''; if($('scale').style.paddingLeft!=pad)$('scale').style.paddingLeft=pad;
+}
+new ResizeObserver(strip).observe($('reel'));
+
+const mmss=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+function when(ms){const d=new Date(ms),n=new Date(),day=x=>new Date(x).setHours(0,0,0,0),k=Math.round((day(n)-day(d))/864e5);
+  return (k==0?'Today':k==1?'Yesterday':d.toLocaleDateString(undefined,{day:'numeric',month:'short'}))+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});}
+const label=c=>c.file.replace(/\.mp4$/i,'').replace(/ \d{4}-\d\d-\d\d \d\d-\d\d-\d\d$/,'').replace(/^Clip$/,'Screen');
+const space=c=>{const mb=c.reduce((n,x)=>n+x.size,0)/1e6;return mb<1000?Math.max(1,Math.round(mb))+' MB':(mb/1000).toFixed(1)+' GB';};
+
+// Preview pictures: one hidden video reads the clips one after another and leaves a still behind, so no clip stays loaded or locked.
+const stills=new Map(), lens=new Map(); let queue=[], job=null, jobTimer, wantShare=null; const grab=document.createElement('video'); grab.muted=true; grab.preload='auto';
+function need(file,big){const s=stills.get(file);if(s&&lens.has(file)&&(!big||s.width>=960))return;if(job&&job.file==file&&job.big>=big)return;queue=queue.filter(q=>q.file!=file);big?queue.unshift({file,big}):queue.push({file,big});next();}
+function next(){if(job||!queue.length)return;job=queue.shift();grab.src=CLIPS+encodeURIComponent(job.file)+'#t=1';jobTimer=setTimeout(()=>done(false),8000);}
+function done(ok){if(!job)return;clearTimeout(jobTimer);const f=job.file;if(ok){const c=document.createElement('canvas'),w=job.big?960:480;c.width=w;c.height=w*9/16;const a=grab.videoWidth,b=grab.videoHeight,k=Math.max(w/a,c.height/b);try{c.getContext('2d').drawImage(grab,(w-a*k)/2,(c.height-b*k)/2,a*k,b*k);stills.set(f,c);}catch{}}
+  job=null;grab.removeAttribute('src');grab.load();paint(f);if(wantShare==f&&!lens.has(f)){wantShare=null;toast('This clip could not be read.');}next();}
+grab.onloadedmetadata=()=>{if(!job)return;lens.set(job.file,grab.duration);paint(job.file);if(wantShare==job.file){wantShare=null;shareAll(job.file);}};
+grab.onloadeddata=()=>done(true); grab.onerror=()=>job&&done(false);
+const spot=f=>clips[0]&&clips[0].file==f?$('heroPic'):[...$('grid').children].find(e=>e.dataset.file==f)?.firstChild;
+function paint(f){const p=spot(f);if(p)dress(p,clips.find(c=>c.file==f));}
+function dress(p,c){const l=p.querySelector('.len'),d=lens.get(c.file);l.hidden=!d;if(d)txt(l,mmss(Math.round(d)));
+  let e=stills.get(c.file);const old=p.querySelector('canvas,img');if(c.poster&&!e){if(old&&old.dataset.src==c.poster)return;e=new Image();e.alt='';e.src=e.dataset.src=c.poster;}
+  if(e!=old){if(old)old.remove();if(e)p.prepend(e);}}
+const lazy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){lazy.unobserve(e.target);need(e.target.dataset.file,0);}}),{rootMargin:'200px'});
+function letGo(f){if(wantShare==f)wantShare=null;queue=queue.filter(q=>q.file!=f);if(job&&job.file==f){clearTimeout(jobTimer);job=null;grab.removeAttribute('src');grab.load();next();}}
+
+let all=[], only=false;
+function list(c){all=c;if(only&&!c.some(x=>x.fav))only=false;attr($('only'),'aria-pressed',only);$('only').hidden=!c.some(x=>x.fav);if(open){const o=c.find(x=>x.file==open.file);if(o)open={...open,...o};favState();}show(only?c.filter(x=>x.fav):c);}
+$('only').onclick=()=>{only=!only;list(all);};
+function show(c){
+  clips=c; const h=c[0], had=document.activeElement, y=$('clips').scrollTop; $('none').hidden=!!h; $('hero').hidden=$('more').hidden=!h; if(!h){$('grid').replaceChildren();return;}
+  for(const f of [...stills.keys(),...lens.keys()])if(!all.some(x=>x.file==f)){stills.delete(f);lens.delete(f);}
+  const n=label(h); if($('heroName').textContent!==n){txt('heroName',n);$('heroName').title=n;$('heroName').style.setProperty('--n',Math.max(5,...n.split(/[\s-]+/).map(w=>w.length+.6),n.length/2.5));}
+  txt('heroInfo',when(h.time)+', '+space([h])); dress($('heroPic'),h); star($('heroPic'),h.fav); if(!h.poster)need(h.file,1); heroShare();
+  const rest=c.slice(1), old=new Map([...$('grid').children].map(e=>[e.dataset.file,e]));
+  txt('moreTitle',only?rest.length?'More favourites':'One favourite so far':rest.length?'More clips':'One clip so far'); txt('space',c.length>1?c.length+' clips use '+space(c):space(c)+' used'); $('next').hidden=rest.length>0; $('grid').hidden=!rest.length;
+  const cards=rest.map(x=>{let b=old.get(x.file);
+    if(!b){b=document.createElement('button');b.className='clip';b.dataset.file=x.file;b.innerHTML='<div class="pic"><div class="len" hidden></div></div><b class="cutoff"></b><small></small>';b.onclick=()=>{const k=clips.find(q=>q.file==b.dataset.file);if(k)play(k);};}
+    if(!x.poster&&!stills.has(x.file)){lazy.unobserve(b);lazy.observe(b);}
+    txt(b.children[1],label(x));b.title=label(x);txt(b.children[2],when(x.time));dress(b.firstChild,x);star(b.firstChild,x.fav);return b;});
+  if(cards.length!=$('grid').children.length||cards.some((b,i)=>b!=$('grid').children[i])){$('grid').replaceChildren(...cards);if(had&&had!=document.activeElement&&had.isConnected)had.focus({preventScroll:true});$('clips').scrollTop=y;}
+}
+function star(p,on){let m=p.querySelector('.mark');if(!on){m?.remove();return;}if(!m){m=document.createElement('span');m.className='mark';m.append($('fav').querySelector('svg').cloneNode(true));p.append(m);}}
+function favState(){const on=!!(open&&open.fav);attr($('fav'),'aria-pressed',on);txt('favText',on?'Favourite':'Add to favourites');}
+$('fav').onclick=()=>{if(!open)return;open.fav=!open.fav;favState();send('fav:'+(open.fav?1:0)+'|'+open.file);};
+function shareAll(f){const d=lens.get(f);if(d)send('share:0.000|'+d.toFixed(3)+'|'+f+'|100|100|-1');else{wantShare=f;need(f,1);}heroShare();}
+function heroShare(){$('heroShare').disabled=percent>=0||!!wantShare;txt('heroShare',percent>=0?'Working, '+percent+'%':'Copy for Discord');}
+$('heroOpen').onclick=$('heroPic').onclick=()=>clips[0]&&play(clips[0]); $('heroShare').onclick=()=>clips[0]&&shareAll(clips[0].file);
+
+// pages
+function go(p){
+  if(p!='settings')capture(false); if(page=='clip'&&p!='clip'){open=null;v.pause();v.removeAttribute('src');v.removeAttribute('poster');v.load();}
+  page=p; for(const id of ['clips','settings','clip'])$(id).hidden=id!=p;
+  for(const [b,on] of [['navClips',p!='settings'],['gear',p=='settings']])on?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current');
+}
+function play(c){open=c;back=null;A=B=D=0;$('pName').value=label(c);txt('pInfo',when(c.time)+', '+space([c]));if(c.poster)v.poster=c.poster;v.src=CLIPS+encodeURIComponent(c.file);go('clip');favState();options();trim();v.play().catch(()=>{});$('play').focus({preventScroll:true});}
+function close(){const f=open&&open.file;go('clips');if(f)(spot(f)?.closest('button')||$('navClips')).focus({preventScroll:true});}
+function toDiscord(form){go('settings');if(form)idOpen=true;discord();$('dcGroup').scrollIntoView({block:'start'});if(form)$('dcId').focus({preventScroll:true});if(form)$('dcForm').scrollIntoView({block:'nearest'});}
+function login(){if(U.name||S.login==1){toDiscord(false);return;}if(!S.discordId){toDiscord(true);return;}send('login');toDiscord(false);}
+$('navClips').onclick=()=>go('clips'); $('gear').onclick=()=>go('settings'); $('shut').onclick=close; $('me').onclick=login;
+$('login').onclick=()=>U.name||S.login==1?send('logout'):login();
+$('gateLogin').onclick=()=>send(S.login==1?'logout':'login'); $('gateChange').onclick=()=>{gateForm=true;gate();$('gateId').focus();};
+$('gateForm').onsubmit=e=>{e.preventDefault();const t=$('gateId').value.trim(),ok=/^\d{17,20}$/.test(t);$('gateWarn').hidden=ok;txt('gateWarn','The ID is a number with 17 to 20 digits.');if(ok){gateForm=false;$('gateId').value='';send('discordid:'+t);}};
+$('idOpen').onclick=()=>{idOpen=!idOpen;$('dcWarn').hidden=true;discord();if(idOpen)$('dcId').focus();};
+function toast(t){$('toast').hidden=false;txt('toast',t);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000);}
+const KEYHINT={key:()=>'Works while you are in a game. Click the key to change it.',key2:()=>S.hotkey2?'Saves the last 2 minutes. Hindcut keeps 2 minutes in memory for this.':'Saves the last 2 minutes with a second key. Uses more memory while it is on.'};
+let capKey='key'; function capture(on,which){if(waiting==on)return;if(on)capKey=which||'key';waiting=on;const two=capKey=='key2',n=two?'2':'';$(capKey).classList.toggle('wait',on);txt('keyText'+n,on?'Press keys':two?S.hotkey2||'Off':S.hotkey);txt('keyHint'+n,on?(two&&S.hotkey2?'Press the new keys. Delete turns it off, Esc cancels.':'Press the new keys, or Esc to cancel.'):KEYHINT[capKey]());send('capture:'+(on?1:0));}
+
+$('save').onclick=()=>send('save'); $('pause').onclick=()=>send('pause'); $('folder').onclick=()=>send('folder'); $('pick').onclick=()=>send('pick');
+for(const id of ['when','quality','sound','length','corner']){$(id).onclick=e=>{const b=e.target.closest('button');if(b)send(id+':'+b.dataset.v);};
+  $(id).onkeydown=e=>{const d=/^Arrow(Left|Up)$/.test(e.key)?-1:/^Arrow(Right|Down)$/.test(e.key)?1:0;if(!d||waiting)return;e.preventDefault();const a=[...$(id).querySelectorAll('button')];a[(a.indexOf(e.target)+d+a.length)%a.length].focus();};}
+for(const id of ['mic','start','tag','discord','popup']) $(id).onclick=()=>send(id+':'+(S[id]?'off':'on'));
+$('dcForm').onsubmit=e=>{e.preventDefault();const t=$('dcId').value.trim(),ok=/^\d{17,20}$/.test(t);$('dcWarn').hidden=ok;txt('dcWarn','The ID is a number with 17 to 20 digits.');if(ok){idOpen=false;send('discordid:'+t);$('dcId').value='';discord();if(!U.name)$('login').focus();}};
+const putName=()=>{clearTimeout(nameTimer);nameTimer=0;nameHold=Date.now()+1500;send('name:'+$('tagName').value);};
+$('tagName').oninput=()=>{tagPreview();clearTimeout(nameTimer);nameTimer=setTimeout(putName,400);}; $('tagName').onblur=()=>{if(nameTimer)putName();};
+$('useName').onclick=()=>{$('tagName').value=U.name.slice(0,24).trim();tagPreview();putName();$('tagName').focus();};
+for(const id of ['key','key2'])$(id).onclick=()=>{const other=waiting&&capKey!=id;if(waiting)capture(false);else capture(true,id);if(other)capture(true,id);};
+addEventListener('keydown',e=>{
+  if(waiting){ e.preventDefault(); if(e.key=='Escape')return capture(false); if(e.repeat)return;
+    if(capKey=='key2'&&/^(Delete|Backspace)$/.test(e.key)){capture(false);send('hotkey2:');return;}
+    const k=/^Key([A-Z])$/.exec(e.code)||/^Digit(\d)$/.exec(e.code)||/^(F\d+)$/.exec(e.code); if(!k)return;
+    const m=(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':''); if(!m&&k[1][0]!='F'||!m&&k[1]=='F'){txt('keyText'+(capKey=='key2'?'2':''),'Add Ctrl, Alt or Shift');return;}
+    capture(false); send((capKey=='key2'?'hotkey2:':'hotkey:')+m+k[1]); return; }
+  if(e.target.id=='pName'){if(e.key=='Enter')e.target.blur();if(e.key=='Escape'){e.target.value=label(open);e.target.blur();}return;}
+  if(e.key=='Escape'){if(e.target.tagName=='INPUT')e.target.blur();else if(page!='clips')close();return;}
+  if(e.key==' '&&open&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();$('play').click();}
+});
+
+// trimming: A and B are the start and end in seconds
+const v=$('video'); let A=0,B=0,D=0; const MIN=.5, sec1=t=>t.toFixed(1)+' s', X=t=>16+(D?t/D:0)*($('track').clientWidth-32);
+$('play').onclick=()=>{if(!v.paused)return v.pause();if(D&&v.currentTime>=B-.05)v.currentTime=A;v.play().catch(()=>{});}; v.onclick=()=>$('play').click();
+const playIcon=on=>{$('play').innerHTML=on?ICON.pause:ICON.play;attr($('play'),'aria-label',on?'Pause clip':'Play clip');}; playIcon(true);
+v.onplay=()=>{playIcon(true);requestAnimationFrame(loop);}; v.onpause=()=>playIcon(false);
+function trim(){$('gA').style.left=X(A)+'px';$('gB').style.left=X(B)+'px';$('keep').style.left=X(A)+'px';$('keep').style.width=X(B)-X(A)+'px';$('pin').style.left=X(Math.min(D,v.currentTime))+'px';
+  for(const [g,t] of [['gA',A],['gB',B]]){attr($(g),'aria-valuenow',t.toFixed(1));attr($(g),'aria-valuemin',0);attr($(g),'aria-valuemax',D.toFixed(1));}
+  txt('time',D?sec1(B-A)+' of '+sec1(D):'');const n=B-A;txt('hint',n<=19?'Sharp 1080p.':n<=41?'Good 720p.':n<=78?'720p at 30 fps. Shorter looks sharper.':'Small picture. Shorter looks sharper.');}
+function ticks(){if(!$('track').clientWidth)return;if(D>0&&isFinite(D)){let s=($('track').clientWidth-32)/D;if(s>0)while(s<5)s*=5;$('ticks').style.backgroundSize=s+'px 14px';}trim();}
+function setA(t){A=Math.max(0,Math.min(t,B-MIN));v.currentTime=A;trim();} function setB(t){B=Math.min(D,Math.max(t,A+MIN));v.currentTime=Math.max(A,B-.05);trim();}
+v.onloadedmetadata=()=>{D=v.duration;A=0;B=D;if(open)lens.set(open.file,D);if(back){A=back.A;B=Math.min(D,back.B);v.currentTime=back.t;if(back.play)v.play().catch(()=>{});back=null;}ticks();cropBox();};
+const wrap=()=>{if(!v.paused&&D&&v.currentTime>=B-.03&&!drag)v.currentTime=A;};
+v.ontimeupdate=()=>{wrap();trim();}; v.onended=()=>{if(open&&!drag){v.currentTime=A;v.play().catch(()=>{});}};
+let ticking=0; function loop(t){if(!open||v.paused||t===ticking)return;ticking=t;wrap();trim();requestAnimationFrame(loop);}
+let drag=null,was=false; const at=e=>{const r=$('track').getBoundingClientRect();return Math.max(0,Math.min(D,(e.clientX-r.left-16)/(r.width-32)*D));};
+$('track').onpointerdown=e=>{if(!D)return;drag=e.target.id=='gA'?setA:e.target.id=='gB'?setB:t=>{v.currentTime=Math.max(A,Math.min(B-.05,t));trim();};was=!v.paused;v.pause();$('track').setPointerCapture(e.pointerId);if(e.target.id!='gA'&&e.target.id!='gB')drag(at(e));};
+$('track').onpointermove=e=>drag&&drag(at(e)); $('track').onpointerup=$('track').onpointercancel=()=>{if(drag){drag=null;if(was){if(v.currentTime>=B-.1)v.currentTime=A;v.play().catch(()=>{});}}};
+for(const [g,f,get] of [['gA',setA,()=>A],['gB',setB,()=>B]]) $(g).onkeydown=e=>{const d=e.key=='ArrowLeft'?-.1:e.key=='ArrowRight'?.1:0;if(d&&D){e.preventDefault();f(get()+d);}};
+new ResizeObserver(ticks).observe($('track'));
+// shape and volume of the copy; the original never changes
+let tall=false, cropAt=.5;
+function options(){tall=false;cropAt=.5;$('volGame').value=$('volMic').value=100;$('volMicBox').hidden=!open.apart;txt('volGameName',open.apart?'Game':'Volume');opts();}
+function opts(){mark('shape',tall?'tall':'wide');for(const id of ['volGame','volMic'])txt(id+'Out',$(id).value+'%');v.volume=open&&!open.apart?Math.min(1,$('volGame').value/100):1;const changed=$('volGame').value!=100||open?.apart&&$('volMic').value!=100;
+  txt('optHint',tall?'Drag the frame. For TikTok and Shorts.':changed&&(open.apart||$('volGame').value>100)?'You hear the new volume in the copy, not here.':'');cropBox();}
+function cropBox(){const c=$('crop'),w=v.videoWidth,h=v.videoHeight,W=v.clientWidth,H=v.clientHeight;c.hidden=!tall||!w||!W;if(c.hidden)return;const k=Math.min(W/w,H/h),pw=w*k,ph=h*k,fw=Math.min(pw,ph*9/16);
+  c.style.cssText=`left:${(W-pw)/2}px;top:${(H-ph)/2}px;width:${pw}px;height:${ph}px`;$('cropWin').style.width=fw+'px';$('cropWin').style.left=(pw-fw)*cropAt+'px';attr($('cropWin'),'aria-valuenow',Math.round(cropAt*100));}
+$('shape').onclick=e=>{const b=e.target.closest('button');if(b){tall=b.dataset.v=='tall';opts();}};
+$('shape').onkeydown=e=>{if(/^Arrow/.test(e.key)){e.preventDefault();tall=!tall;opts();$('shape').querySelector('[aria-checked=true]').focus();}};
+for(const id of ['volGame','volMic']){$(id).oninput=opts;$(id).ondblclick=()=>{$(id).value=100;opts();};}
+let grabX=null; const cropMove=x=>{const r=$('crop').getBoundingClientRect(),fw=$('cropWin').offsetWidth;cropAt=r.width>fw?Math.max(0,Math.min(1,(x-r.left-grabX)/(r.width-fw))):.5;cropBox();};
+$('crop').onpointerdown=e=>{const f=$('cropWin').getBoundingClientRect();grabX=e.target.id=='cropWin'?e.clientX-f.left:f.width/2;$('crop').setPointerCapture(e.pointerId);cropMove(e.clientX);};
+$('crop').onpointermove=e=>grabX!==null&&cropMove(e.clientX); $('crop').onpointerup=$('crop').onpointercancel=()=>grabX=null;
+$('cropWin').onkeydown=e=>{const d=e.key=='ArrowLeft'?-.02:e.key=='ArrowRight'?.02:0;if(d){e.preventDefault();cropAt=Math.max(0,Math.min(1,cropAt+d));cropBox();}};
+new ResizeObserver(cropBox).observe(v);
+const exp=k=>()=>open&&D&&send(k+':'+A.toFixed(3)+'|'+B.toFixed(3)+'|'+open.file+'|'+$('volGame').value+'|'+(open.apart?$('volMic').value:$('volGame').value)+'|'+(tall?Math.round(cropAt*1000):-1)); $('share').onclick=exp('share'); $('cutNew').onclick=exp('cut');
+function exporting(p){percent=p;const on=p>=0;$('share').disabled=$('cutNew').disabled=on;txt('shareText',on?'Working, '+p+'%':'Copy for Discord');heroShare();}
+$('show').onclick=()=>open&&send('show:'+open.file); $('del').onclick=()=>{if(open){const f=open.file;close();letGo(f);send('delete:'+f);}};
+$('pName').onblur=()=>{if(!open)return;const n=$('pName').value.trim();if(!n||n==label(open)){$('pName').value=label(open);return;}
+  back={A,B,t:v.currentTime,play:!v.paused};letGo(open.file);v.removeAttribute('src');v.load();send('rename:'+open.file+'|'+n);};
+function renamed(m){
+  if(m.from!=m.file){for(const k of [stills,lens])if(k.has(m.from)){k.set(m.file,k.get(m.from));k.delete(m.from);}
+    const c=clips.find(x=>x.file==m.from);if(c)clips=clips.map(x=>x==c?{...x,file:m.file}:x);for(const e of $('grid').children)if(e.dataset.file==m.from)e.dataset.file=m.file;}
+  if(!open||open.file!=m.from)return;open={...open,file:m.file};$('pName').value=label(open);v.src=CLIPS+encodeURIComponent(m.file);}
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+function receive(m){if(m.type=='state')state(m);else if(m.type=='clips')list(m.clips);else if(m.type=='user')user(m);else if(m.type=='renamed')renamed(m);else if(m.type=='export')exporting(m.percent);else if(m.type=='toast'){toast(m.text);if(m.good){flash=true;strip();setTimeout(()=>{flash=false;strip();},260);}}}
+if(host)host.addEventListener('message',e=>receive(e.data));
+// Preview outside the app, used only while designing.
+function mock(m){console.log(m);const i=m.indexOf(':'),k=i<0?m:m.slice(0,i),a=i<0?'':m.slice(i+1);
+  if(k=='ready')S={on:true,active:false,always:false,quality:2,failed:false,game:'',seconds:30,sound:'game',hotkey:'F9',hotkeyOk:true,bars:[],mic:false,start:false,folder:'C:\\Users\\you\\Videos\\Hindcut',tag:false,name:'',corner:3,discord:false,discordId:false,discordStatus:0,login:0};
+  if(k=='pause')S.active=S.on=!S.on;if(k=='when')S.always=a=='always';if(k=='quality')S.quality=+a;if(k=='mic')S.mic=a=='on';if(k=='tag')S.tag=a=='on';if(k=='name')S.name=a;if(k=='corner')S.corner=+a;if(k=='start')S.start=a=='on';if(k=='discord')S.discord=a=='on';if(k=='discordid'){S.discordId=true;S.discordStatus=2;}if(k=='sound')S.sound=a;if(k=='length')S.seconds=+a;if(k=='hotkey')S.hotkey=a;if(k=='hotkey2')S.hotkey2=a;if(k=='popup')S.popup=a=='on';if(k=='login')S.login=1;if(k=='logout'){S.login=0;user({name:''});}if(k=='save')receive({type:'toast',text:'Saved the last 30 seconds',good:1});state(S);}
+user({name:''}); go('clips'); send('ready');
+</script>
